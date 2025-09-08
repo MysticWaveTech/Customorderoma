@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Radionics Veil + Superpositions</title>
+<style>
+body {
+  margin:0;
+  font-family:sans-serif;
+  background:#111;
+  color:#eee;
+  overflow-x:hidden;
+}
+nav {
+  display:flex;
+  flex-direction:column;
+  width:100%;
+  position:sticky;
+  top:0;
+  z-index:10;
+}
+.nav-layer {
+  display:flex;
+  justify-content:space-around;
+  flex-wrap:wrap;
+  width:100%;
+  max-width:100%;
+  background:#222;
+  padding:5px 0;
+}
+.nav-layer button {
+  flex:1 1 100px;
+  margin:2px;
+  padding:5px 10px;
+  color:#eee;
+  background:#333;
+  border:none;
+  cursor:pointer;
+  transition:0.2s;
+}
+.nav-layer button:hover,
+.nav-layer button.active {
+  background:#888;
+  color:#fff;
+}
+canvas {
+  display:block;
+  background:#111;
+  width:100%;
+  height:600px;
+}
+#controls {
+  background:#222;
+  padding:10px;
+  display:flex;
+  gap:10px;
+  justify-content:center;
+}
+#controls button {
+  padding:8px 12px;
+  border:none;
+  border-radius:6px;
+  background:#444;
+  color:#fff;
+  cursor:pointer;
+}
+#controls button:hover {background:#888;}
+#log {
+  background:#000;
+  color:#0f0;
+  font-family:monospace;
+  font-size:13px;
+  height:120px;
+  overflow:auto;
+  padding:6px;
+}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-layer">
+    <button onclick="selectSuperposition(0)">Force/Movement</button>
+    <button onclick="selectSuperposition(1)">Conversion/Reaction</button>
+    <button onclick="selectSuperposition(2)">Aggregation/Separation</button>
+  </div>
+  <div class="nav-layer">
+    <button onclick="selectSuperposition(3)">Quantum Evolution</button>
+    <button onclick="selectSuperposition(4)">Interaction/Entanglement</button>
+    <button onclick="selectSuperposition(5)">Field Influence</button>
+  </div>
+</nav>
+
+<div id="controls">
+  <button onclick="toggleVeil()">Toggle Veil</button>
+  <button onclick="runClearing()">Run Clearing</button>
+  <button onclick="resetSession()">Reset</button>
+</div>
+
+<canvas id="simCanvas"></canvas>
+<div id="log"></div>
+
+<script>
+const canvas = document.getElementById('simCanvas');
+const ctx = canvas.getContext('2d');
+canvas.width = window.innerWidth;
+canvas.height = 600;
+
+window.addEventListener('resize', () => {
+  canvas.width = window.innerWidth;
+  canvas.height = 600;
+});
+
+let superpositions = [];
+let currentIndex = 0;
+let veilOpen = false;
+
+function log(msg){
+  const logEl = document.getElementById('log');
+  logEl.innerHTML = `[${new Date().toLocaleTimeString()}] ${msg}<br>` + logEl.innerHTML;
+}
+
+class Superposition {
+  constructor(name, color) {
+    this.name = name;
+    this.color = color;
+    this.particles = [];
+    this.numParticles = 30;
+    this.initParticles();
+  }
+  initParticles(){
+    for(let i=0;i<this.numParticles;i++){
+      this.particles.push({
+        x: Math.random()*canvas.width,
+        y: Math.random()*canvas.height,
+        vx: 0, vy: 0,
+        microBias: Math.random()*0.2,
+        chirality: 0,
+        nodes: Array.from({length:3}, ()=>({dx:Math.random()-0.5, dy:Math.random()-0.5})),
+        alpha: 0.6
+      });
+    }
+  }
+  scientificStep(p){
+    const tx = canvas.width/2;
+    const ty = canvas.height/2;
+    const error = Math.hypot(p.x-tx, p.y-ty);
+    p.vx += (tx - p.x)*0.001;
+    p.vy += (ty - p.y)*0.001;
+    if(error<1)p.converged=true;
+  }
+  foldInterference(p){
+    p.vx += (Math.random()-0.5)*0.05*p.microBias;
+    p.vy += (Math.random()-0.5)*0.05*p.microBias;
+  }
+  updateChirality(p){
+    p.chirality += 0.005;
+  }
+  step(){
+    this.particles.forEach(p=>{
+      p.vx += (Math.random()-0.5)*0.1;
+      p.vy += (Math.random()-0.5)*0.1;
+      this.foldInterference(p);
+      this.updateChirality(p);
+      this.scientificStep(p);
+      p.x += p.vx;
+      p.y += p.vy;
+      if(p.x<0)p.x=canvas.width;
+      if(p.x>canvas.width)p.x=0;
+      if(p.y<0)p.y=canvas.height;
+      if(p.y>canvas.height)p.y=0;
+    });
+  }
+  draw(){
+    ctx.fillStyle = this.color;
+    this.particles.forEach(p=>{
+      ctx.globalAlpha = p.alpha;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 5+p.chirality*2, 0, Math.PI*2);
+      ctx.fill();
+      p.nodes.forEach(n=>{
+        ctx.beginPath();
+        ctx.arc(p.x+n.dx*10, p.y+n.dy*10, 2,0,Math.PI*2);
+        ctx.fill();
+      });
+    });
+    ctx.globalAlpha = 1.0;
+  }
+}
+
+superpositions.push(new Superposition("Force/Movement","#ff5555"));
+superpositions.push(new Superposition("Conversion/Reaction","#55ff55"));
+superpositions.push(new Superposition("Aggregation/Separation","#5555ff"));
+superpositions.push(new Superposition("Quantum Evolution","#ff55ff"));
+superpositions.push(new Superposition("Interaction/Entanglement","#55ffff"));
+superpositions.push(new Superposition("Field Influence","#ffff55"));
+
+function selectSuperposition(index){
+  currentIndex = index;
+  document.querySelectorAll('nav button').forEach(btn=>btn.classList.remove('active'));
+  const allButtons = document.querySelectorAll('nav button');
+  if(allButtons[index]) allButtons[index].classList.add('active');
+  log(`Superposition switched to: ${superpositions[index].name}`);
+}
+
+function toggleVeil(){
+  veilOpen = !veilOpen;
+  log(veilOpen ? "Veil opened." : "Veil closed.");
+}
+
+function runClearing(){
+  if(!veilOpen){ log("Opening veil automatically..."); veilOpen = true; }
+  let particles = superpositions[currentIndex].particles;
+  particles.forEach(p=>{ p.alpha *= 0.5; });
+  log("Clearing run: fading black-age nodes.");
+}
+
+function resetSession(){
+  superpositions[currentIndex].particles = [];
+  superpositions[currentIndex].initParticles();
+  log("Session reset.");
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  selectSuperposition(0);
+});
+
+function animate(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  superpositions[currentIndex].step();
+  superpositions[currentIndex].draw();
+  requestAnimationFrame(animate);
+}
+animate();
+</script>
+</body>
+</html>
